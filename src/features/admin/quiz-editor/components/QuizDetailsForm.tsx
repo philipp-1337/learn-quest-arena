@@ -151,12 +151,12 @@ export default function QuizDetailsForm({
               <input
                 type="checkbox"
                 id="infotext-toggle"
-                checked={quiz.infoText !== undefined}
+                checked={quiz.infoText !== undefined && quiz.infoText !== null}
                 onChange={(e) => {
                   if (e.target.checked) {
                     onQuizChange({ infoText: "" });
                   } else {
-                    onQuizChange({ infoText: undefined });
+                    onQuizChange({ infoText: null });
                   }
                 }}
                 className="rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-700"
@@ -169,7 +169,7 @@ export default function QuizDetailsForm({
               </label>
             </div>
             
-            {quiz.infoText !== undefined && (
+            {(quiz.infoText !== undefined && quiz.infoText !== null) && (
               <textarea
                 value={quiz.infoText}
                 onChange={(e) => onQuizChange({ infoText: e.target.value })}
