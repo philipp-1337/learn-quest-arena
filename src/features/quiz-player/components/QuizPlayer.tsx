@@ -67,6 +67,7 @@ function QuizPlayerInner({
 
   const [xpData, setXpData] = useState<{ xpEarned: number; xpDelta: number }>({ xpEarned: 0, xpDelta: 0 });
   const isWrongQuestionsPool = quiz.id === WRONG_QUESTIONS_POOL_QUIZ_ID;
+  const [disclaimerDismissed, setDisclaimerDismissed] = useState(currentQuestion > 0);
 
   // Preload Bilder der nächsten 2 Fragen für bessere UX
   useImagePreload(quiz.questions, currentQuestion, 2);
@@ -217,6 +218,29 @@ function QuizPlayerInner({
             aria-label="Zur Startseite"
           >
             Zur Startseite
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (quiz.infoText && !disclaimerDismissed) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 max-w-2xl w-full">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6" lang="de">
+            Hinweise zum Quiz
+          </h2>
+          <div className="text-gray-600 dark:text-gray-300 mb-8 whitespace-pre-wrap text-lg" lang="de">
+            {quiz.infoText}
+          </div>
+          <button
+            onClick={() => setDisclaimerDismissed(true)}
+            className="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
+            title="Verstanden & Quiz starten"
+            aria-label="Verstanden & Quiz starten"
+          >
+            Verstanden & Quiz starten
           </button>
         </div>
       </div>

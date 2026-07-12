@@ -151,5 +151,6 @@ export function quizDocumentToQuiz(doc: QuizDocument): Quiz {
     questions: doc.questions,
     hidden: doc.hidden,
     isFlashCardQuiz: doc.isFlashCardQuiz === true,
+    infoText: doc.infoText,
   };
 }

@@ -145,6 +145,41 @@ export default function QuizDetailsForm({
               )}
             </label>
           </div>
+
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="infotext-toggle"
+                checked={quiz.infoText !== undefined}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    onQuizChange({ infoText: "" });
+                  } else {
+                    onQuizChange({ infoText: undefined });
+                  }
+                }}
+                className="rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-700"
+              />
+              <label
+                htmlFor="infotext-toggle"
+                className="text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
+                Infotext / Disclaimer zum Quiz hinzufügen
+              </label>
+            </div>
+            
+            {quiz.infoText !== undefined && (
+              <textarea
+                value={quiz.infoText}
+                onChange={(e) => onQuizChange({ infoText: e.target.value })}
+                placeholder="Geben Sie hier den Infotext ein, der vor dem Quizstart angezeigt werden soll..."
+                rows={3}
+                className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-y"
+                lang="de"
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>

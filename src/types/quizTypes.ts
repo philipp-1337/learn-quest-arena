@@ -28,6 +28,7 @@ export interface Quiz {
   questions: Question[];
   hidden?: boolean; // Wenn true, ist das Quiz ausgeblendet
   isFlashCardQuiz?: boolean; // Wenn true, läuft das Quiz im Flash-Card Modus
+  infoText?: string; // Optionaler Info-Text der vor dem Start des Quizzes angezeigt wird
 }
 
 /**

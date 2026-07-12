@@ -267,6 +267,7 @@ export function useQuizHierarchy(
       questions: updatedQuiz.questions,
       hidden: updatedQuiz.hidden,
       isFlashCardQuiz: updatedQuiz.isFlashCardQuiz === true,
+      infoText: updatedQuiz.infoText,
       updatedAt: Date.now(),
       // Update denormalized names if available
       subjectName: subject.name,
