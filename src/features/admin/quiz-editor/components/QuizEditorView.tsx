@@ -99,6 +99,7 @@ export default function QuizEditorView() {
         questions: editedQuiz.questions,
         hidden: editedQuiz.hidden,
         isFlashCardQuiz: editedQuiz.isFlashCardQuiz === true,
+        infoText: editedQuiz.infoText,
       });
 
       toast.custom(() => (
@@ -144,6 +145,7 @@ export default function QuizEditorView() {
                         ? true
                         : quizDocument.hidden,
                     isFlashCardQuiz: quizDocument.isFlashCardQuiz === true,
+                    infoText: quizDocument.infoText,
                   });
                 }
                 toast.dismiss(t);

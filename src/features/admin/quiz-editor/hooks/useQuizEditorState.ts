@@ -43,6 +43,7 @@ export function useQuizEditorState({
           questions: quiz.questions || [],
           hidden: quiz.hidden === undefined ? true : quiz.hidden,
           isFlashCardQuiz: quiz.isFlashCardQuiz === true,
+          infoText: quiz.infoText,
         });
         setIsLoading(false);
       } catch (error) {
@@ -64,7 +65,8 @@ export function useQuizEditorState({
       editedQuiz.shortTitle !== (quizDocument.shortTitle || quizDocument.title) ||
       editedQuiz.url !== quizDocument.url ||
       editedQuiz.hidden !== (quizDocument.hidden === undefined ? true : quizDocument.hidden) ||
-      editedQuiz.isFlashCardQuiz !== (quizDocument.isFlashCardQuiz === true);
+      editedQuiz.isFlashCardQuiz !== (quizDocument.isFlashCardQuiz === true) ||
+      editedQuiz.infoText !== quizDocument.infoText;
 
     return !changed;
   }, [editedQuiz, quizDocument]);
