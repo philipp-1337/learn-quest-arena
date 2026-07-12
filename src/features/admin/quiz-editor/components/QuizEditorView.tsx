@@ -106,8 +106,9 @@ export default function QuizEditorView() {
         <CustomToast message="Quiz erfolgreich gespeichert" type="success" />
       ));
 
-      // Force a full reload to ensure the global subjects state in App.tsx is refreshed
-      window.location.href = "/admin";
+      // Trigger a global event so App.tsx can refetch the quizzes smoothly
+      window.dispatchEvent(new Event("quiz-saved"));
+      navigate("/admin"); // ✅ Lock wird automatisch durch Context released
     } catch (error) {
       console.error("Error saving quiz:", error);
       toast.custom(() => (

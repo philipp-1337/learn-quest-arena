@@ -101,6 +101,7 @@ export default function QuestionEditorView() {
         />
       ));
 
+      window.dispatchEvent(new Event("quiz-saved"));
       navigate(`/admin/quiz/edit/${id}`);
     } catch (error) {
       console.error("Error saving question:", error);

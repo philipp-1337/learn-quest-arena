@@ -70,6 +70,16 @@ export default function FlashcardQuizApp() {
     await refetch();
   };
 
+  useEffect(() => {
+    const handleQuizSaved = () => {
+      refetch();
+    };
+    window.addEventListener('quiz-saved', handleQuizSaved);
+    return () => {
+      window.removeEventListener('quiz-saved', handleQuizSaved);
+    };
+  }, [refetch]);
+
   const handleLogout = () => {
     const auth = getAuth();
     if (auth.currentUser) {
