@@ -50,9 +50,11 @@ export default function QuizQuestion({
   onToggleReversed,
 }: QuizQuestionProps) {
   const showFeedback = showResultOverride !== undefined ? showResultOverride : isAnswerSubmitted;
-  const cancelButtonText = hasProgress ? 'Pausieren' : 'Quiz abbrechen';
-  const cancelButtonTitle = hasProgress 
-    ? 'Quiz pausieren - Dein Fortschritt wird automatisch gespeichert' 
+  const cancelButtonText = hasProgress ? (onBack ? 'Zurück' : 'Pausieren') : 'Quiz abbrechen';
+  const cancelButtonTitle = hasProgress
+    ? onBack
+      ? 'Zurück zur Themenübersicht - Dein Fortschritt wird automatisch gespeichert'
+      : 'Quiz pausieren - Dein Fortschritt wird automatisch gespeichert'
     : 'Quiz abbrechen';
   const [flashRevealed, setFlashRevealed] = useState(false);
 
@@ -397,6 +399,17 @@ export default function QuizQuestion({
         >
           {cancelButtonText}
         </button>
+
+        {onBack && (
+          <button
+            onClick={onHome}
+            className="w-full mt-2 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer"
+            title="Zum Hauptmenü"
+            aria-label="Zum Hauptmenü"
+          >
+            Zum Hauptmenü
+          </button>
+        )}
       </div>
     </div>
   );

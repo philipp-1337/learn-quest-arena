@@ -134,23 +134,28 @@ export function useQuizPlayer(
   }
 
   // State für neues Modell
-  const [questionProgress, setQuestionProgress] = useState<QuizPlayerInitialState['questions']>(initialState?.questions || {});
+  // Bei 'fresh' wird jeglicher alter Fortschritt ignoriert - echter Neustart
+  const [questionProgress, setQuestionProgress] = useState<QuizPlayerInitialState['questions']>(
+    startMode === 'fresh' ? {} : initialState?.questions || {}
+  );
 
-  const [currentQuestion, setCurrentQuestion] = useState<number>(getFirstUnsolvedIndex());
+  const [currentQuestion, setCurrentQuestion] = useState<number>(
+    startMode === 'fresh' ? 0 : getFirstUnsolvedIndex()
+  );
   const [selectedAnswers, setSelectedAnswers] = useState<Array<Answer & { originalIndex: number }>>([]);
   const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
-  const [answers, setAnswers] = useState<boolean[]>(initialState?.answers || []);
+  const [answers, setAnswers] = useState<boolean[]>(startMode === 'fresh' ? [] : initialState?.answers || []);
   const [showResults, setShowResults] = useState<boolean>(false);
   const [repeatQuestions, setRepeatQuestions] = useState<Question[] | null>(null);
   const [shuffledAnswers, setShuffledAnswers] = useState<Array<Answer & { originalIndex: number }>>([]);
-  const [totalTries, setTotalTries] = useState<number>(initialState?.totalTries || 1);
+  const [totalTries, setTotalTries] = useState<number>(startMode === 'fresh' ? 1 : initialState?.totalTries || 1);
   const [solvedQuestions, setSolvedQuestions] = useState<Set<string>>(
-    initialState?.solvedQuestions ? new Set(initialState.solvedQuestions) : new Set()
+    startMode === 'fresh' || !initialState?.solvedQuestions ? new Set() : new Set(initialState.solvedQuestions)
   );
 
   // Zeit-Tracking - use ref for startTime to avoid re-renders
   const startTimeRef = useRef<number>(0);
-  const [previousElapsedTime] = useState<number>(initialState?.totalElapsedTime || 0);
+  const [previousElapsedTime] = useState<number>(startMode === 'fresh' ? 0 : initialState?.totalElapsedTime || 0);
   const [elapsedTime, setElapsedTime] = useState<number>(previousElapsedTime);
   const [completedTime, setCompletedTime] = useState<number | null>(null);
   const [isPageVisible, setIsPageVisible] = useState<boolean>(true);

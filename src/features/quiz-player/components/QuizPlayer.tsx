@@ -264,6 +264,7 @@ function QuizPlayerInner({
       onSubmitAnswer={handleSubmitAnswer}
       onNext={handleNext}
       onHome={onHome}
+      onBack={onBack}
       elapsedTime={elapsedTime}
       hasProgress={!!username && username !== 'Gast'}
       isMultiSelect={isMultiSelectQuestion}
