@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getAuth } from "firebase/auth";
 import { saveQuizDocument } from "@utils/quiz-collection";
+import { createDeterministicId } from "@utils/slugify";
 import type { QuizDocument } from "quizTypes";
 import { toast } from "sonner";
 import { CustomToast } from "@shared/CustomToast";
@@ -123,7 +124,7 @@ export default function CreateQuizWizard({
     } else if (newName) {
       setFormData((prev) => ({
         ...prev,
-        subjectId: `subject-${Date.now()}`,
+        subjectId: createDeterministicId(newName, "subject"),
         subjectName: newName,
         isNewSubject: true,
       }));
@@ -144,7 +145,7 @@ export default function CreateQuizWizard({
     } else if (newName) {
       setFormData((prev) => ({
         ...prev,
-        classId: `${formData.subjectId}-${Date.now()}`,
+        classId: createDeterministicId(newName, "class"),
         className: newName,
         isNewClass: true,
       }));
@@ -165,7 +166,7 @@ export default function CreateQuizWizard({
     } else if (newName) {
       setFormData((prev) => ({
         ...prev,
-        topicId: `${formData.classId}-${Date.now()}`,
+        topicId: createDeterministicId(newName, "topic"),
         topicName: newName,
         isNewTopic: true,
       }));

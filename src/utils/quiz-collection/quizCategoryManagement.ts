@@ -7,6 +7,37 @@ import type { QuizDocument } from 'quizTypes';
 import { loadQuizDocument, updateQuizDocument } from './quizCrud';
 import { loadAllQuizDocuments } from './quizQueries';
 
+const idFieldFor = {
+  subject: 'subjectId',
+  class: 'classId',
+  topic: 'topicId',
+} as const;
+
+const nameFieldFor = {
+  subject: 'subjectName',
+  class: 'className',
+  topic: 'topicName',
+} as const;
+
+/**
+ * Resolves the ID for a category name: reuses the ID of an existing quiz
+ * with that exact name (case-insensitive) if one exists, so folders never
+ * split into two IDs sharing the same display name. Only falls back to a
+ * fresh deterministic slug for genuinely new names.
+ */
+function resolveCategoryId(
+  type: 'subject' | 'class' | 'topic',
+  name: string,
+  allQuizzes: QuizDocument[]
+): string {
+  const idField = idFieldFor[type];
+  const nameField = nameFieldFor[type];
+  const existing = allQuizzes.find(
+    (q) => q[nameField]?.toLowerCase() === name.toLowerCase() && q[idField]
+  );
+  return existing?.[idField] || createDeterministicId(name, type);
+}
+
 /**
  * Reassigns a quiz to different subject, class, or topic.
  */
@@ -24,19 +55,23 @@ export async function reassignQuiz(
 
     const updates: Partial<QuizDocument> = {};
 
-    if (newSubject) {
-      updates.subjectName = newSubject.name;
-      updates.subjectId = createDeterministicId(newSubject.name, 'subject');
-    }
+    if (newSubject || newClass || newTopic) {
+      const allQuizzes = await loadAllQuizDocuments();
 
-    if (newClass) {
-      updates.className = newClass.name;
-      updates.classId = createDeterministicId(newClass.name, 'class');
-    }
+      if (newSubject) {
+        updates.subjectName = newSubject.name;
+        updates.subjectId = resolveCategoryId('subject', newSubject.name, allQuizzes);
+      }
 
-    if (newTopic) {
-      updates.topicName = newTopic.name;
-      updates.topicId = createDeterministicId(newTopic.name, 'topic');
+      if (newClass) {
+        updates.className = newClass.name;
+        updates.classId = resolveCategoryId('class', newClass.name, allQuizzes);
+      }
+
+      if (newTopic) {
+        updates.topicName = newTopic.name;
+        updates.topicId = resolveCategoryId('topic', newTopic.name, allQuizzes);
+      }
     }
 
     if (Object.keys(updates).length === 0) {
@@ -80,8 +115,12 @@ export async function renameCategory(
     const total = affectedQuizzes.length;
     onProgress?.(0, total, `Beginne Umbenennung von \${affectedQuizzes.length} Quizze(n)...`);
 
-    // Calculate new normalized ID
-    const newId = createDeterministicId(newName, type);
+    // Resolve the new ID: reuse an existing category with that name (outside
+    // the set being renamed) if one exists, so renaming into an existing
+    // name merges into it instead of creating a second, differently-ID'd
+    // folder with the same display name.
+    const otherQuizzes = allQuizzes.filter((quiz) => !affectedQuizzes.includes(quiz));
+    const newId = resolveCategoryId(type, newName, otherQuizzes);
 
     for (let i = 0; i < affectedQuizzes.length; i++) {
       const quiz = affectedQuizzes[i];

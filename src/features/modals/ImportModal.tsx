@@ -3,6 +3,7 @@ import { Upload, AlertCircle, CheckCircle, X, Download, ClipboardList } from 'lu
 import { getAuth } from 'firebase/auth';
 import type { QuizDocument } from 'quizTypes';
 import { saveQuizDocument, loadAllQuizDocuments } from '@utils/quiz-collection';
+import { createDeterministicId } from '@utils/slugify';
 
 // ============================================
 // IMPORT MODAL COMPONENT
@@ -299,7 +300,7 @@ Deutsch,Klasse 2,Wortarten,Nomen Quiz,Was ist ein Nomen?,Ein Ding,Ein Tuwort,Ein
     let quizzesAdded = 0;
     let questionsAdded = 0;
 
-    // Load existing quizzes to check for duplicates
+    // Load existing quizzes to check for duplicate quiz titles
     const existingQuizzes = await loadAllQuizDocuments();
 
     try {
@@ -309,28 +310,11 @@ Deutsch,Klasse 2,Wortarten,Nomen Quiz,Was ist ein Nomen?,Ein Ding,Ein Tuwort,Ein
           throw new Error('Fehlende erforderliche Felder (subject, class, topic, quizzes)');
         }
 
-        // Generate IDs for subject, class, topic
-        const subjectId = `subject-${item.subject.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
-        const classId = `${subjectId}-class-${item.class.toLowerCase().replace(/\s+/g, '-')}`;
-        const topicId = `${classId}-topic-${item.topic.toLowerCase().replace(/\s+/g, '-')}`;
-
-        // Check existing quizzes to reuse IDs if they exist
-        const existingWithSameSubject = existingQuizzes.find(q => 
-          q.subjectName?.toLowerCase() === item.subject.toLowerCase()
-        );
-        const existingWithSameClass = existingQuizzes.find(q => 
-          q.subjectName?.toLowerCase() === item.subject.toLowerCase() &&
-          q.className?.toLowerCase() === item.class.toLowerCase()
-        );
-        const existingWithSameTopic = existingQuizzes.find(q => 
-          q.subjectName?.toLowerCase() === item.subject.toLowerCase() &&
-          q.className?.toLowerCase() === item.class.toLowerCase() &&
-          q.topicName?.toLowerCase() === item.topic.toLowerCase()
-        );
-
-        const finalSubjectId = existingWithSameSubject?.subjectId || subjectId;
-        const finalClassId = existingWithSameClass?.classId || classId;
-        const finalTopicId = existingWithSameTopic?.topicId || topicId;
+        // Deterministic IDs based on name, matching reassignQuiz/renameCategory,
+        // so the same subject/class/topic name always resolves to the same folder.
+        const finalSubjectId = createDeterministicId(item.subject, 'subject');
+        const finalClassId = createDeterministicId(item.class, 'class');
+        const finalTopicId = createDeterministicId(item.topic, 'topic');
 
         // Add quizzes
         for (const quiz of item.quizzes) {
