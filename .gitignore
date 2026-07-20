@@ -34,3 +34,4 @@ bun.lockb
 # Documentation
 documentation
 .antigravitycli
+.claude/launch.json
