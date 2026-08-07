@@ -3,7 +3,10 @@ import { FadeDismissQuiz } from "./FadeDismissQuiz";
 import { Play, School, Book, Boxes, BotOff } from "lucide-react";
 import { loadAllUserProgress } from "@utils/loadAllUserProgress";
 import { showConfirmationToast } from "@utils/confirmationToast";
-import { addDismissedQuiz } from "@utils/dismissedQuizzesFirestore";
+import {
+  addDismissedQuiz,
+  getDismissedQuizzes,
+} from "@utils/dismissedQuizzesFirestore";
 import type { Quiz, Subject, Class, Topic } from "quizTypes";
 
 interface QuizMetadata {
@@ -36,11 +39,7 @@ export const QuizSuggestions: React.FC<QuizSuggestionsProps> = ({
         const doneQuizIds = new Set(Object.keys(progressObj));
 
         // Lade dismissedQuizzes
-        const dismissedQuizIds = new Set(
-          await import("@utils/dismissedQuizzesFirestore").then((m) =>
-            m.getDismissedQuizzes(username),
-          ),
-        );
+        const dismissedQuizIds = new Set(await getDismissedQuizzes(username));
 
         // Finde alle Quizze, die noch nicht begonnen und nicht dismissed wurden
         const notStartedQuizzes = allQuizzes.filter(
