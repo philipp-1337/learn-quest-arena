@@ -7,7 +7,30 @@ service cloud.firestore {
     function isValidUsername(username) {
       // Format: Tiername-6Zeichen (z.B. "Hase-AbC123")
       // Prüfe: Mindestens 1 Buchstabe, dann Bindestrich, dann genau 6 alphanumerische Zeichen
-      return username.matches('^[A-Za-zäöüßÄÖÜ]+-[A-Za-z0-9]{6}$');
+      return username.size() <= 80 && username.matches('^[A-Za-zäöüßÄÖÜ]+-[A-Za-z0-9]{6}$');
+    }
+
+    function validDismissed(data) {
+      return !('dismissedQuizzes' in data)
+        || (data.dismissedQuizzes is list && data.dismissedQuizzes.size() <= 1000);
+    }
+
+    function validProgress(data, userId, quizId) {
+      return data.keys().hasOnly([
+          'username', 'quizId', 'questions', 'totalTries', 'completed', 'lastUpdated',
+          'totalElapsedTime', 'completedTime', 'xp', 'lastXP', 'answers', 'solvedQuestions'
+        ])
+        && data.username == userId && data.quizId == quizId
+        && (!('questions' in data) || (data.questions is map && data.questions.size() <= 1000))
+        && (!('answers' in data) || (data.answers is list && data.answers.size() <= 1000))
+        && (!('solvedQuestions' in data) || (data.solvedQuestions is list && data.solvedQuestions.size() <= 1000))
+        && (!('totalTries' in data) || data.totalTries is number)
+        && (!('completed' in data) || data.completed is bool)
+        && (!('lastUpdated' in data) || data.lastUpdated is number)
+        && (!('totalElapsedTime' in data) || data.totalElapsedTime is number)
+        && (!('completedTime' in data) || data.completedTime is number)
+        && (!('xp' in data) || data.xp is number)
+        && (!('lastXP' in data) || data.lastXP is number);
     }
 
       // Hilfsfunktion: Rolle aus author Collection holen
@@ -25,24 +48,31 @@ service cloud.firestore {
       allow read: if true;
       
       // Erstellen erlaubt: validem Username-Format (keine Auth nötig, da anonym)
-      allow create: if isValidUsername(userId);
+      allow create: if isValidUsername(userId)
+        && request.resource.data.keys().hasOnly(['createdAt', 'dismissedQuizzes'])
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp)
+        && validDismissed(request.resource.data);
       
       // Nur der Benutzer selbst darf sein Dokument ändern (falls später authentifiziert)
       // dismissedQuizzes darf wie progress von allen geschrieben werden
-      allow update: if request.auth != null && request.auth.uid == userId ||
-        (isValidUsername(userId) && request.resource.data.keys().hasOnly(['dismissedQuizzes']));
+      allow update: if isValidUsername(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dismissedQuizzes'])
+        && validDismissed(request.resource.data);
       
       // Löschen nicht erlaubt
       allow delete: if false;
       
-      // Progress-Subcollection - Lesen/Schreiben erlaubt (geschützt durch Username-Validierung)
+      // Fortschritt bleibt anonym zugänglich, Schreibdaten werden geprüft.
       match /progress/{quizId} {
-        allow read, write: if true;
+        allow read: if true;
+        allow create, update: if isValidUsername(userId) && quizId.size() <= 256
+          && validProgress(request.resource.data, userId, quizId);
+        allow delete: if isValidUsername(userId) && quizId.size() <= 256;
       }
 
-      // Dismissed-Subcollection - Lesen/Schreiben erlaubt für gültige Usernamen
+      // Frühere Unter-Collection bleibt lesbar; die App schreibt ins Nutzerdokument.
       match /dismissed/{quizId} {
-        allow read, write: if isValidUsername(userId);
+        allow read: if isValidUsername(userId);
       }
     }
     
