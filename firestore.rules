@@ -14,6 +14,10 @@ service cloud.firestore {
       function getUserRole(uid) {
         return get(/databases/$(database)/documents/author/$(uid)).data.role;
       }
+
+      function isAdmin() {
+        return request.auth != null && getUserRole(request.auth.uid) == 'admin';
+      }
     
     // Users Collection - Streng kontrolliert
     match /users/{userId} {
@@ -48,7 +52,7 @@ service cloud.firestore {
       allow read: if true;
       
       // Nur eingeloggte Admins können Challenges erstellen/ändern/löschen
-      allow create, update, delete: if request.auth != null;
+      allow create, update, delete: if isAdmin();
     }
     
     // System Config - Lesen für alle, Schreiben nur für Admins
@@ -57,7 +61,7 @@ service cloud.firestore {
       allow read: if true;
       
       // Nur eingeloggte Admins können Config ändern
-      allow create, update, delete: if request.auth != null;
+      allow create, update, delete: if isAdmin();
     }
     
     // Quiz Results / Progress (falls du das später trackst)
@@ -74,7 +78,8 @@ service cloud.firestore {
         // Create: admin, teacher, supporter
         allow create: if request.auth != null
           && getUserRole(request.auth.uid) in ['admin', 'teacher', 'supporter']
-          && request.resource.data.authorId == request.auth.uid;
+          && request.resource.data.authorId == request.auth.uid
+          && (isAdmin() || request.resource.data.hidden == true);
 
         // Update: admin, teacher, supporter (supporter cannot set visible)
           allow update: if request.auth != null && (
@@ -94,11 +99,26 @@ service cloud.firestore {
     
     // Author Collection - Speichert Author-Abbreviations
     match /author/{authorId} {
-      // Nur eingeloggte Admins können Author-Daten lesen
+      // Angemeldete Nutzer benötigen die Autoren für Abkürzungen und Zuordnung.
       allow read: if request.auth != null;
-      
-      // Nur eingeloggte Admins können Author-Daten erstellen/ändern/löschen
-      allow create, update, delete: if request.auth != null;
+
+      // Beim ersten Login darf nur das eigene Supporter-Profil angelegt werden.
+      allow create: if request.auth != null
+        && request.auth.uid == authorId
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role'])
+        && request.resource.data.role == 'supporter';
+
+      // Das eigene Kürzel bleibt editierbar, Rollen verwalten nur Admins.
+      allow update: if request.auth != null && (
+        (request.auth.uid == authorId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['authorAbbreviation', 'updatedAt']))
+        || (isAdmin()
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+            || (request.auth.uid != authorId
+              && request.resource.data.role in ['admin', 'teacher', 'supporter'])))
+      );
+      allow delete: if isAdmin() && request.auth.uid != authorId;
     }
   }
 }
