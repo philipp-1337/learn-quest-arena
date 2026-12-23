@@ -93,10 +93,10 @@ export function useSpeechSynthesis(locale: SpeechLocale | null) {
     if (!locale || !synthesis || !speechText) return;
 
     synthesis.cancel();
+    synthesis.resume();
     const thisRequestId = ++requestId.current;
     const utterance = new SpeechSynthesisUtterance(speechText);
     utterance.lang = locale;
-    utterance.rate = rate;
 
     const availableVoices = [...voices, ...synthesis.getVoices()];
     const uniqueVoices = Array.from(
@@ -104,6 +104,9 @@ export function useSpeechSynthesis(locale: SpeechLocale | null) {
     );
     const voice = chooseVoice(uniqueVoices, locale);
     if (voice) utterance.voice = voice;
+    // Apply the requested pace after choosing the voice because engines may
+    // reset utterance settings when the voice changes.
+    utterance.rate = rate;
 
     const clearIfCurrent = () => {
       if (requestId.current === thisRequestId) setActiveRate(null);

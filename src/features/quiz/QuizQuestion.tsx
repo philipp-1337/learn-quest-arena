@@ -153,6 +153,14 @@ export default function QuizQuestion({
     setFlashRevealed(true);
   };
 
+  const handleRevealUnknownAnswer = () => {
+    // Beide Aktionen decken die Zielantwort auf und lösen Auto-Vorlesen synchron aus.
+    if (autoSpeak && canSpeakCurrentCard) speak(speechText, 0.95);
+    else stopSpeech();
+    setFlashRevealed(true);
+    onSubmitAnswer({ selfCorrect: false });
+  };
+
   const handleNext = () => {
     stopSpeech();
     onNext();
@@ -243,10 +251,10 @@ export default function QuizQuestion({
                     : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
                 }`}
                 title={autoSpeak ? 'Auto-Vorlesen ausschalten' : 'Auto-Vorlesen einschalten'}
-                aria-label="Auto-Vorlesen"
+                aria-label={autoSpeak ? 'Auto-Vorlesen eingeschaltet' : 'Auto-Vorlesen ausgeschaltet'}
                 aria-pressed={autoSpeak}
               >
-                🔊 Auto-Vorlesen
+                🔊 Auto-Vorlesen <span className="font-semibold">{autoSpeak ? 'an' : 'aus'}</span>
               </button>
             )}
           </div>
@@ -324,11 +332,7 @@ export default function QuizQuestion({
                     Richtige Antwort zeigen
                   </button>
                   <button
-                    onClick={() => {
-                      stopSpeech();
-                      setFlashRevealed(true);
-                      onSubmitAnswer({ selfCorrect: false });
-                    }}
+                    onClick={handleRevealUnknownAnswer}
                     className="w-full bg-red-600 text-white py-4 rounded-xl font-semibold hover:bg-red-700 transition-colors cursor-pointer"
                     title="Ich weiß es nicht"
                     aria-label="Ich weiß es nicht"
