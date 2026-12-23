@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Question, Answer } from 'quizTypes';
 import { formatTime } from '@utils/formatTime';
 import OptimizedImage from '@shared/OptimizedImage';
-import { getSpeechLocale, useSpeechSynthesis } from '@hooks/useSpeechSynthesis';
+import { getSpeechLocale, sanitizeForSpeech, useSpeechSynthesis } from '@hooks/useSpeechSynthesis';
 import type { SpeechRate } from '@hooks/useSpeechSynthesis';
 
 interface QuizQuestionProps {
@@ -69,13 +69,13 @@ export default function QuizQuestion({
     [correctAnswers]
   );
   const speechText = flashCorrectAnswers.join(', ');
+  const sanitizedSpeechText = sanitizeForSpeech(speechText);
   const speechLocale = getSpeechLocale(speechSubjectName);
   const { isSupported: speechSupported, activeRate, speak, stop: stopSpeech } = useSpeechSynthesis(speechLocale);
   const canUseSpeech = Boolean(speechLocale && speechSupported);
   const canSpeakCurrentCard = canUseSpeech &&
-    (question.questionType || 'text') === 'text' &&
     correctAnswers.length === flashCorrectAnswers.length &&
-    speechText.trim().length > 0;
+    sanitizedSpeechText.length > 0;
   const autoSpeakStorageKey = quizId ? `flashcard_auto_speak_${quizId}` : '';
   const [autoSpeak, setAutoSpeak] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -241,7 +241,7 @@ export default function QuizQuestion({
                 Umgekehrt
               </button>
             </div>
-            {canUseSpeech && (
+            {canSpeakCurrentCard && (
               <button
                 type="button"
                 onClick={handleToggleAutoSpeak}
