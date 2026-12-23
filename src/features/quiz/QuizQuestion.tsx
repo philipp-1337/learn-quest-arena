@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Question, Answer } from 'quizTypes';
 import { formatTime } from '@utils/formatTime';
 import OptimizedImage from '@shared/OptimizedImage';
+import { getSpeechLocale, useSpeechSynthesis } from '@hooks/useSpeechSynthesis';
+import type { SpeechRate } from '@hooks/useSpeechSynthesis';
 
 interface QuizQuestionProps {
   question: Question;
@@ -25,6 +27,8 @@ interface QuizQuestionProps {
   lastAnswerCorrect?: boolean;
   isReversed?: boolean;
   onToggleReversed?: () => void;
+  quizId?: string;
+  speechSubjectName?: string;
 }
 
 export default function QuizQuestion({
@@ -48,6 +52,8 @@ export default function QuizQuestion({
   lastAnswerCorrect,
   isReversed = false,
   onToggleReversed,
+  quizId,
+  speechSubjectName,
 }: QuizQuestionProps) {
   const showFeedback = showResultOverride !== undefined ? showResultOverride : isAnswerSubmitted;
   const cancelButtonText = hasProgress ? (onBack ? 'Zurück' : 'Pausieren') : 'Quiz abbrechen';
@@ -58,14 +64,32 @@ export default function QuizQuestion({
     : 'Quiz abbrechen';
   const [flashRevealed, setFlashRevealed] = useState(false);
 
-  useEffect(() => {
-    setFlashRevealed(false);
-  }, [question.question, currentQuestion]);
-
   const flashCorrectAnswers = useMemo(
     () => correctAnswers.filter(a => a.type === 'text').map(a => a.content),
     [correctAnswers]
   );
+  const speechText = flashCorrectAnswers.join(', ');
+  const speechLocale = getSpeechLocale(speechSubjectName);
+  const { isSupported: speechSupported, activeRate, speak, stop: stopSpeech } = useSpeechSynthesis(speechLocale);
+  const canUseSpeech = Boolean(speechLocale && speechSupported);
+  const canSpeakCurrentCard = canUseSpeech &&
+    (question.questionType || 'text') === 'text' &&
+    correctAnswers.length === flashCorrectAnswers.length &&
+    speechText.trim().length > 0;
+  const autoSpeakStorageKey = quizId ? `flashcard_auto_speak_${quizId}` : '';
+  const [autoSpeak, setAutoSpeak] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(autoSpeakStorageKey) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    stopSpeech();
+    setFlashRevealed(false);
+  }, [question.question, currentQuestion, stopSpeech]);
 
   const questionContent = (
     <>
@@ -104,15 +128,83 @@ export default function QuizQuestion({
     </>
   );
 
+  const handleToggleAutoSpeak = () => {
+    const nextValue = !autoSpeak;
+    if (!nextValue) stopSpeech();
+    setAutoSpeak(nextValue);
+    try {
+      window.localStorage.setItem(autoSpeakStorageKey, String(nextValue));
+    } catch {
+      // Vorlesen bleibt auch ohne verfügbaren localStorage nutzbar.
+    }
+  };
+
+  const handleSpeak = (rate: SpeechRate) => {
+    if (activeRate === rate) {
+      stopSpeech();
+    } else {
+      speak(speechText, rate);
+    }
+  };
+
+  const handleRevealAnswer = () => {
+    // Direkt im Klick-Handler sprechen, damit iOS Safari die Nutzeraktion erkennt.
+    if (autoSpeak && canSpeakCurrentCard) speak(speechText, 0.95);
+    setFlashRevealed(true);
+  };
+
+  const handleNext = () => {
+    stopSpeech();
+    onNext();
+  };
+
+  const speechControls = (
+    <div className="mt-4 flex justify-center gap-3" aria-label="Vorlese-Steuerung">
+      <button
+        type="button"
+        onClick={() => handleSpeak(0.95)}
+        className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+          activeRate === 0.95
+            ? 'border-indigo-400 bg-indigo-100 text-indigo-700 ring-2 ring-indigo-300 dark:border-indigo-500 dark:bg-indigo-900/60 dark:text-indigo-200 dark:ring-indigo-700'
+            : 'border-gray-200 bg-white/90 text-indigo-900 hover:bg-indigo-50 hover:text-indigo-700 dark:border-gray-600 dark:bg-gray-800 dark:text-indigo-100 dark:hover:bg-gray-700 dark:hover:text-white'
+        }`}
+        title={activeRate === 0.95 ? 'Vorlesen stoppen' : 'Vorlesen'}
+        aria-label={activeRate === 0.95 ? 'Vorlesen stoppen' : 'Vorlesen'}
+        aria-pressed={activeRate === 0.95}
+      >
+        <span aria-hidden="true">{activeRate === 0.95 ? '■' : '🔊'}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => handleSpeak(0.72)}
+        className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+          activeRate === 0.72
+            ? 'border-indigo-400 bg-indigo-100 text-indigo-700 ring-2 ring-indigo-300 dark:border-indigo-500 dark:bg-indigo-900/60 dark:text-indigo-200 dark:ring-indigo-700'
+            : 'border-gray-200 bg-white/90 text-indigo-900 hover:bg-indigo-50 hover:text-indigo-700 dark:border-gray-600 dark:bg-gray-800 dark:text-indigo-100 dark:hover:bg-gray-700 dark:hover:text-white'
+        }`}
+        title={activeRate === 0.72 ? 'Langsam vorlesen stoppen' : 'Langsam vorlesen'}
+        aria-label={activeRate === 0.72 ? 'Langsam vorlesen stoppen' : 'Langsam vorlesen'}
+        aria-pressed={activeRate === 0.72}
+      >
+        <span aria-hidden="true">{activeRate === 0.72 ? '■' : '🐢'}</span>
+      </button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 max-w-2xl w-full">
         {/* Toggle Direction for Flashcards */}
         {flashCardMode && onToggleReversed && (
-          <div className="flex justify-center mb-6">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
             <div className="inline-flex rounded-xl p-1 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
               <button
-                onClick={() => isReversed && onToggleReversed()}
+                onClick={() => {
+                  if (isReversed) {
+                    stopSpeech();
+                    onToggleReversed?.();
+                  }
+                }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                   !isReversed
                     ? 'bg-indigo-600 text-white shadow-sm'
@@ -124,7 +216,12 @@ export default function QuizQuestion({
                 Standard
               </button>
               <button
-                onClick={() => !isReversed && onToggleReversed()}
+                onClick={() => {
+                  if (!isReversed) {
+                    stopSpeech();
+                    onToggleReversed?.();
+                  }
+                }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                   isReversed
                     ? 'bg-indigo-600 text-white shadow-sm'
@@ -136,6 +233,22 @@ export default function QuizQuestion({
                 Umgekehrt
               </button>
             </div>
+            {canUseSpeech && (
+              <button
+                type="button"
+                onClick={handleToggleAutoSpeak}
+                className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                  autoSpeak
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200'
+                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                }`}
+                title={autoSpeak ? 'Auto-Vorlesen ausschalten' : 'Auto-Vorlesen einschalten'}
+                aria-label="Auto-Vorlesen"
+                aria-pressed={autoSpeak}
+              >
+                🔊 Auto-Vorlesen
+              </button>
+            )}
           </div>
         )}
 
@@ -178,6 +291,7 @@ export default function QuizQuestion({
                       ) : (
                         questionContent
                       )}
+                      {isReversed && !flashRevealed && !isAnswerSubmitted && canSpeakCurrentCard && speechControls}
                     </div>
                   </div>
                   <div
@@ -193,6 +307,7 @@ export default function QuizQuestion({
                             {flashCorrectAnswers.join(', ')}
                           </p>
                         )}
+                        {!isReversed && canSpeakCurrentCard && speechControls}
                       </div>
                     )}
                   </div>
@@ -201,7 +316,7 @@ export default function QuizQuestion({
               {!flashRevealed && !isAnswerSubmitted && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
-                    onClick={() => setFlashRevealed(true)}
+                    onClick={handleRevealAnswer}
                     className="w-full bg-indigo-600 text-white py-4 rounded-xl font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
                     title="Richtige Antwort zeigen"
                     aria-label="Richtige Antwort zeigen"
@@ -210,6 +325,7 @@ export default function QuizQuestion({
                   </button>
                   <button
                     onClick={() => {
+                      stopSpeech();
                       setFlashRevealed(true);
                       onSubmitAnswer({ selfCorrect: false });
                     }}
@@ -245,7 +361,7 @@ export default function QuizQuestion({
                   <button
                     onClick={() => {
                       onSubmitAnswer({ selfCorrect: true });
-                      setTimeout(() => onNext(), 0);
+                      setTimeout(handleNext, 0);
                     }}
                     className="w-full bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 transition-colors cursor-pointer"
                     title="Eigene Antwort war richtig"
@@ -256,7 +372,7 @@ export default function QuizQuestion({
                   <button
                     onClick={() => {
                       onSubmitAnswer({ selfCorrect: false });
-                      setTimeout(() => onNext(), 0);
+                      setTimeout(handleNext, 0);
                     }}
                     className="w-full bg-red-600 text-white py-3 rounded-xl font-semibold hover:bg-red-700 transition-colors cursor-pointer"
                     title="Eigene Antwort war falsch"
@@ -382,7 +498,7 @@ export default function QuizQuestion({
         {/* Next Button - erscheint nach Prüfung */}
         {isAnswerSubmitted && (
           <button
-            onClick={onNext}
+            onClick={handleNext}
             className="w-full bg-indigo-600 text-white py-4 rounded-xl font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
             title={currentQuestion < totalQuestions - 1 ? 'Nächste Frage' : 'Ergebnis anzeigen'}
             aria-label={currentQuestion < totalQuestions - 1 ? 'Nächste Frage' : 'Ergebnis anzeigen'}

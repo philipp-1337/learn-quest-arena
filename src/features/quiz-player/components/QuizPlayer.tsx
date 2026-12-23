@@ -15,6 +15,7 @@ import { WRONG_QUESTIONS_POOL_QUIZ_ID } from '@utils/wrongQuestionsPool';
 
 interface QuizPlayerProps {
   quiz: Quiz;
+  speechSubjectName?: string;
   onBack: () => void;
   onHome: () => void;
   username?: string;
@@ -26,6 +27,7 @@ interface QuizPlayerProps {
 // Innere Komponente, die erst gerendert wird, wenn Daten geladen sind
 function QuizPlayerInner({
   quiz,
+  speechSubjectName,
   onBack,
   onHome,
   username,
@@ -253,6 +255,7 @@ function QuizPlayerInner({
 
   return (
     <QuizQuestion
+      key={quiz.id}
       question={question}
       shuffledAnswers={shuffledAnswers}
       selectedAnswers={selectedAnswers}
@@ -272,12 +275,15 @@ function QuizPlayerInner({
       lastAnswerCorrect={answers.length > 0 ? answers[answers.length - 1] : undefined}
       isReversed={isReversed}
       onToggleReversed={onToggleReversed}
+      quizId={quiz.id}
+      speechSubjectName={speechSubjectName}
     />
   );
 }
 
 export default function QuizPlayer({
   quiz,
+  speechSubjectName,
   onBack,
   onHome,
   username,
@@ -349,6 +355,7 @@ export default function QuizPlayer({
     <QuizPlayerInner 
       key={isReversed ? 'reversed' : 'normal'}
       quiz={quiz} 
+      speechSubjectName={speechSubjectName}
       onBack={onBack} 
       onHome={onHome} 
       username={username} 

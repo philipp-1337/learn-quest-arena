@@ -210,6 +210,7 @@ export default function QuizBrowser({
       return (
         <QuizPlayer
           quiz={selectedQuiz}
+          speechSubjectName={selectedSubject?.name}
           onBack={handleBackFromQuiz}
           onHome={handleReset}
         />
@@ -218,6 +219,7 @@ export default function QuizBrowser({
     return (
       <QuizPlayer
         quiz={selectedQuiz}
+        speechSubjectName={selectedSubject?.name}
         onBack={handleBackFromQuiz}
         onHome={handleReset}
         username={username}

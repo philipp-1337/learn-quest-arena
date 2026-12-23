@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/features/quiz-player/components/QuizPlayer.tsx"
+        ],
+        "createdAt": "2026-12-23T09:04:47.021Z",
+        "reason": "Agent: the existing circular loader uses a partial border as its rotation marker"
+      }
+    ]
+  }
+}
